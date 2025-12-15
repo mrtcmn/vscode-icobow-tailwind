@@ -1,0 +1,910 @@
+{
+  "name": "tailwind-rainbow",
+  "displayName": "Tailwind Rainbow",
+  "description": "Syntax highlighting for Tailwind CSS classes with customizable prefix-based coloring themes",
+  "version": "0.2.1",
+  "publisher": "esdete",
+  "keywords": [
+    "tailwind",
+    "css",
+    "highlight",
+    "syntax",
+    "coloring",
+    "theme",
+    "prefix",
+    "rainbow"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/esdete2/tailwind-rainbow"
+  },
+  "homepage": "https://github.com/esdete2/tailwind-rainbow",
+  "bugs": {
+    "url": "https://github.com/esdete2/tailwind-rainbow/issues"
+  },
+  "categories": [
+    "Other",
+    "Formatters",
+    "Themes"
+  ],
+  "icon": "images/icon.png",
+  "scripts": {
+    "vscode:prepublish": "pnpm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "pnpm run build",
+    "lint": "eslint src",
+    "test": "rm -rf .vscode-test/user-data && rm -rf .vscode-test/extensions && node ./out/test/runTest.js",
+    "build": "vsce package --no-dependencies -o tailwind-rainbow.vsix",
+    "build:install": "pnpm run build && code --install-extension tailwind-rainbow.vsix"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.2.0",
+    "@types/glob": "^8.1.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "20.x",
+    "@types/vscode": "^1.96.0",
+    "@typescript-eslint/eslint-plugin": "^8.23.0",
+    "@typescript-eslint/parser": "^8.23.0",
+    "@vscode/test-electron": "^2.4.1",
+    "@vscode/vsce": "^3.2.2",
+    "eslint": "^9.20.0",
+    "eslint-config-prettier": "^10.0.1",
+    "eslint-plugin-prettier": "^5.2.3",
+    "eslint-plugin-simple-import-sort": "^12.1.1",
+    "eslint-plugin-unused-imports": "^4.1.4",
+    "glob": "^11.0.1",
+    "jest": "^29.7.0",
+    "mocha": "^11.1.0",
+    "path": "^0.12.7",
+    "prettier": "^3.5.0",
+    "ts-jest": "^29.2.5",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "tailwind-rainbow.selectTheme",
+        "title": "Select Theme",
+        "category": "Tailwind Rainbow"
+      },
+      {
+        "command": "tailwind-rainbow.loadThemes",
+        "title": "Load Themes",
+        "category": "Tailwind Rainbow"
+      }
+    ],
+    "configuration": {
+      "title": "Tailwind Rainbow",
+      "properties": {
+        "tailwindRainbow.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable or disable Tailwind Rainbow extension"
+        },
+        "tailwindRainbow.debug": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable debug logging"
+        },
+        "tailwindRainbow.maxFileSize": {
+          "type": "number",
+          "default": 1000000,
+          "description": "Maximum file size in bytes to process (default: 1MB). Files larger than this will be skipped to prevent performance issues."
+        },
+        "tailwindRainbow.theme": {
+          "type": "string",
+          "default": "modernRainbow",
+          "markdownDescription": "Theme name. Built-in themes: `default`, `synthwave`"
+        },
+        "tailwindRainbow.themes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "prefix": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-Fa-f]{6}$",
+                      "description": "Color for the prefix (hex format, e.g., #ff0000)"
+                    },
+                    "fontWeight": {
+                      "type": "string",
+                      "enum": [
+                        "normal",
+                        "bold",
+                        "lighter",
+                        "bolder",
+                        "thin",
+                        "extralight",
+                        "light",
+                        "medium",
+                        "semibold",
+                        "extrabold",
+                        "black",
+                        "100",
+                        "200",
+                        "300",
+                        "400",
+                        "500",
+                        "600",
+                        "700",
+                        "800",
+                        "900"
+                      ],
+                      "description": "Font weight for the prefix"
+                    },
+                    "icon": {
+                      "type": "string",
+                      "description": "Icon to replace the text with (e.g., emoji or text)"
+                    },
+                    "iconColor": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-Fa-f]{6}$",
+                      "description": "Color for the icon (hex format). Defaults to text color."
+                    },
+                    "lightColor": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-Fa-f]{6}$",
+                      "description": "Color override for light themes"
+                    },
+                    "darkColor": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-Fa-f]{6}$",
+                      "description": "Color override for dark themes"
+                    }
+                  }
+                },
+                "description": "Prefix-specific configurations"
+              },
+              "base": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/properties/tailwindRainbow.themes/additionalProperties/properties/prefix/additionalProperties"
+                },
+                "description": "Base class configurations (e.g., bg-*, text-*)"
+              },
+              "arbitrary": {
+                "$ref": "#/properties/tailwindRainbow.themes/additionalProperties/properties/prefix/additionalProperties",
+                "description": "Configuration for arbitrary value classes"
+              },
+              "important": {
+                "$ref": "#/properties/tailwindRainbow.themes/additionalProperties/properties/prefix/additionalProperties",
+                "description": "Configuration for important modifier (!)"
+              },
+              "groups": {
+                "type": "object",
+                "additionalProperties": {
+                  "allOf": [
+                    {
+                      "$ref": "#/properties/tailwindRainbow.themes/additionalProperties/properties/prefix/additionalProperties"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "classes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "List of classes in this group"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "description": "Group configurations for multiple classes"
+              }
+            },
+            "description": "Theme configuration with prefix, base, arbitrary, and important sections"
+          },
+          "default": {
+            "modernRainbow": {
+              "prefix": {
+                "*": {
+                  "color": "#ff0000",
+                  "lightColor": "#b91c1c",
+                  "fontWeight": "700"
+                },
+                "**": {
+                  "color": "#ff0000",
+                  "lightColor": "#b91c1c",
+                  "fontWeight": "700"
+                },
+                "min-*": {
+                  "color": "#d18bfa",
+                  "lightColor": "#7e22ce",
+                  "fontWeight": "700"
+                },
+                "sm": {
+                  "color": "#d18bfa",
+                  "lightColor": "#7e22ce",
+                  "fontWeight": "700"
+                },
+                "md": {
+                  "color": "#b88bfa",
+                  "lightColor": "#6b21a8",
+                  "fontWeight": "700"
+                },
+                "lg": {
+                  "color": "#a78bfa",
+                  "lightColor": "#581c87",
+                  "fontWeight": "700"
+                },
+                "xl": {
+                  "color": "#8b8bfa",
+                  "lightColor": "#4c1d95",
+                  "fontWeight": "700"
+                },
+                "2xl": {
+                  "color": "#8b9dfa",
+                  "lightColor": "#4338ca",
+                  "fontWeight": "700"
+                },
+                "max-*": {
+                  "color": "#d18bfa",
+                  "lightColor": "#7e22ce",
+                  "fontWeight": "700"
+                },
+                "max-sm": {
+                  "color": "#d18bfa",
+                  "lightColor": "#7e22ce",
+                  "fontWeight": "700"
+                },
+                "max-md": {
+                  "color": "#b88bfa",
+                  "lightColor": "#6b21a8",
+                  "fontWeight": "700"
+                },
+                "max-lg": {
+                  "color": "#a78bfa",
+                  "lightColor": "#581c87",
+                  "fontWeight": "700"
+                },
+                "max-xl": {
+                  "color": "#8b8bfa",
+                  "lightColor": "#4c1d95",
+                  "fontWeight": "700"
+                },
+                "max-2xl": {
+                  "color": "#8b9dfa",
+                  "lightColor": "#4338ca",
+                  "fontWeight": "700"
+                },
+                "before": {
+                  "icon": "|←",
+                  "color": "#ffa357",
+                  "lightColor": "#c2410c",
+                  "fontWeight": "700"
+                },
+                "after": {
+                  "icon": "→|",
+                  "color": "#f472b6",
+                  "lightColor": "#be185d",
+                  "fontWeight": "700"
+                },
+                "hover": {
+                  "icon": "↖",
+                  "color": "#4ee585",
+                  "lightColor": "#15803d",
+                  "fontWeight": "700"
+                },
+                "focus": {
+                  "icon": "⊙",
+                  "color": "#4ee6b8",
+                  "lightColor": "#0f766e",
+                  "fontWeight": "700"
+                },
+                "active": {
+                  "icon": "↓",
+                  "color": "#49d5e0",
+                  "lightColor": "#0e7490",
+                  "fontWeight": "700"
+                },
+                "dark": {
+                  "icon": "☾",
+                  "color": "#a5b6cd",
+                  "lightColor": "#334155",
+                  "fontWeight": "700"
+                },
+                "placeholder": {
+                  "icon": "_",
+                  "color": "#ffe279",
+                  "lightColor": "#ca8a04",
+                  "fontWeight": "700"
+                },
+                "checked": {
+                  "icon": "✓",
+                  "color": "#e3f582",
+                  "lightColor": "#65a30d",
+                  "fontWeight": "700"
+                },
+                "valid": {
+                  "icon": "✓",
+                  "color": "#c8f66c",
+                  "lightColor": "#4d7c0f",
+                  "fontWeight": "700"
+                },
+                "invalid": {
+                  "icon": "✕",
+                  "color": "#ff8d8d",
+                  "lightColor": "#dc2626",
+                  "fontWeight": "700"
+                },
+                "disabled": {
+                  "icon": "⊘",
+                  "color": "#ff7777",
+                  "lightColor": "#b91c1c",
+                  "fontWeight": "700"
+                },
+                "required": {
+                  "icon": "*",
+                  "color": "#ff6969",
+                  "lightColor": "#b91c1c",
+                  "fontWeight": "700"
+                },
+                "first": {
+                  "icon": "1ˢᵗ",
+                  "color": "#7dd3fc",
+                  "lightColor": "#0369a1",
+                  "fontWeight": "700"
+                },
+                "last": {
+                  "icon": "⧿",
+                  "color": "#4cc7fc",
+                  "lightColor": "#0284c7",
+                  "fontWeight": "700"
+                },
+                "only": {
+                  "icon": "1",
+                  "color": "#38bdf8",
+                  "lightColor": "#0ea5e9",
+                  "fontWeight": "700"
+                },
+                "odd": {
+                  "icon": "1,3",
+                  "color": "#24b0f0",
+                  "lightColor": "#0284c7",
+                  "fontWeight": "700"
+                },
+                "even": {
+                  "icon": "2,4",
+                  "color": "#0ea5e9",
+                  "lightColor": "#0284c7",
+                  "fontWeight": "700"
+                },
+                "group-*": {
+                  "icon": "◫",
+                  "color": "#60a5fa",
+                  "lightColor": "#2563eb",
+                  "fontWeight": "700"
+                },
+                "peer-*": {
+                  "icon": "⇹",
+                  "color": "#60a5fa",
+                  "lightColor": "#2563eb",
+                  "fontWeight": "700"
+                },
+                "has-*": {
+                  "icon": "∃",
+                  "color": "#818cf8",
+                  "lightColor": "#4f46e5",
+                  "fontWeight": "700"
+                },
+                "aria-*": {
+                  "icon": "♿",
+                  "color": "#a78bfa",
+                  "lightColor": "#7c3aed",
+                  "fontWeight": "700"
+                },
+                "data-*": {
+                  "icon": "🗃",
+                  "color": "#a78bfa",
+                  "lightColor": "#7c3aed",
+                  "fontWeight": "700"
+                },
+                "motion-*": {
+                  "icon": "〰",
+                  "color": "#c084fc",
+                  "lightColor": "#9333ea",
+                  "fontWeight": "700"
+                },
+                "supports-*": {
+                  "icon": "✓?",
+                  "color": "#c084fc",
+                  "lightColor": "#9333ea",
+                  "fontWeight": "700"
+                },
+                "open": {
+                  "icon": "🔓",
+                  "color": "#34d399",
+                  "lightColor": "#059669",
+                  "fontWeight": "700"
+                }
+              },
+              "base": {
+                "flex": {
+                  "icon": "≡",
+                  "color": "#e0f2fe",
+                  "lightColor": "#0c4a6e"
+                },
+                "block": {
+                  "icon": "■",
+                  "color": "#e0f2fe",
+                  "lightColor": "#0c4a6e"
+                },
+                "inline": {
+                  "icon": "−",
+                  "color": "#e0f2fe",
+                  "lightColor": "#0c4a6e"
+                },
+                "hidden": {
+                  "icon": "⊘",
+                  "color": "#94a3b8",
+                  "lightColor": "#475569"
+                },
+                "w-*": {
+                  "icon": "↔",
+                  "color": "#bae6fd",
+                  "lightColor": "#0284c7"
+                },
+                "min-w-*": {
+                  "icon": "⇽",
+                  "color": "#7dd3fc",
+                  "lightColor": "#0369a1"
+                },
+                "max-w-*": {
+                  "icon": "⇾",
+                  "color": "#38bdf8",
+                  "lightColor": "#0ea5e9"
+                },
+                "h-*": {
+                  "icon": "↕",
+                  "color": "#bae6fd",
+                  "lightColor": "#0284c7"
+                },
+                "min-h-*": {
+                  "icon": "↧",
+                  "color": "#7dd3fc",
+                  "lightColor": "#0369a1"
+                },
+                "max-h-*": {
+                  "icon": "↥",
+                  "color": "#38bdf8",
+                  "lightColor": "#0ea5e9"
+                },
+                "size-*": {
+                  "icon": "◻",
+                  "color": "#0ea5e9",
+                  "lightColor": "#0284c7"
+                },
+                "p-*": {
+                  "icon": "◻",
+                  "color": "#c4b5fd",
+                  "lightColor": "#7c3aed"
+                },
+                "px-*": {
+                  "icon": "↔",
+                  "color": "#a78bfa",
+                  "lightColor": "#6d28d9"
+                },
+                "py-*": {
+                  "icon": "↕",
+                  "color": "#a78bfa",
+                  "lightColor": "#6d28d9"
+                },
+                "pt-*": {
+                  "icon": "↑",
+                  "color": "#8b5cf6",
+                  "lightColor": "#5b21b6"
+                },
+                "pr-*": {
+                  "icon": "→",
+                  "color": "#8b5cf6",
+                  "lightColor": "#5b21b6"
+                },
+                "pb-*": {
+                  "icon": "↓",
+                  "color": "#8b5cf6",
+                  "lightColor": "#5b21b6"
+                },
+                "pl-*": {
+                  "icon": "←",
+                  "color": "#8b5cf6",
+                  "lightColor": "#5b21b6"
+                },
+                "m-*": {
+                  "icon": "⤫",
+                  "color": "#fcd34d",
+                  "lightColor": "#d97706"
+                },
+                "mx-*": {
+                  "icon": "↔",
+                  "color": "#fbbf24",
+                  "lightColor": "#b45309"
+                },
+                "my-*": {
+                  "icon": "↕",
+                  "color": "#fbbf24",
+                  "lightColor": "#b45309"
+                },
+                "mt-*": {
+                  "icon": "↑",
+                  "color": "#f59e0b",
+                  "lightColor": "#92400e"
+                },
+                "mr-*": {
+                  "icon": "→",
+                  "color": "#f59e0b",
+                  "lightColor": "#92400e"
+                },
+                "mb-*": {
+                  "icon": "↓",
+                  "color": "#f59e0b",
+                  "lightColor": "#92400e"
+                },
+                "ml-*": {
+                  "icon": "←",
+                  "color": "#f59e0b",
+                  "lightColor": "#92400e"
+                },
+                "space-*": {
+                  "icon": "⬌",
+                  "color": "#f59e0b",
+                  "lightColor": "#92400e"
+                },
+                "text-*": {
+                  "icon": "T",
+                  "color": "#86efac",
+                  "lightColor": "#15803d"
+                },
+                "font-*": {
+                  "icon": "F",
+                  "color": "#4ade80",
+                  "lightColor": "#16a34a"
+                },
+                "bg-*": {
+                  "icon": "▮",
+                  "color": "#fca5a5",
+                  "lightColor": "#b91c1c"
+                },
+                "from-*": {
+                  "icon": "↦",
+                  "color": "#f87171",
+                  "lightColor": "#991b1b"
+                },
+                "via-*": {
+                  "icon": "→",
+                  "color": "#ef4444",
+                  "lightColor": "#7f1d1d"
+                },
+                "to-*": {
+                  "icon": "⇥",
+                  "color": "#dc2626",
+                  "lightColor": "#450a0a"
+                },
+                "border-*": {
+                  "icon": "□",
+                  "color": "#fdba74",
+                  "lightColor": "#c2410c"
+                },
+                "rounded-*": {
+                  "icon": "○",
+                  "color": "#fb923c",
+                  "lightColor": "#9a3412"
+                },
+                "outline-*": {
+                  "icon": "▢",
+                  "color": "#f97316",
+                  "lightColor": "#7c2d12"
+                },
+                "ring-*": {
+                  "icon": "◎",
+                  "color": "#ea580c",
+                  "lightColor": "#7c2d12"
+                },
+                "grid-*": {
+                  "icon": "▦",
+                  "color": "#f0abfc",
+                  "lightColor": "#a21caf"
+                },
+                "col-*": {
+                  "icon": "⬇",
+                  "color": "#e879f9",
+                  "lightColor": "#86198f"
+                },
+                "row-*": {
+                  "icon": "⮕",
+                  "color": "#d946ef",
+                  "lightColor": "#701a75"
+                },
+                "gap-*": {
+                  "icon": "∷",
+                  "color": "#c026d3",
+                  "lightColor": "#701a75"
+                },
+                "flex-*": {
+                  "icon": "≡",
+                  "color": "#e0f2fe",
+                  "lightColor": "#0c4a6e"
+                },
+                "justify-*": {
+                  "icon": "↔",
+                  "color": "#bae6fd",
+                  "lightColor": "#0284c7"
+                },
+                "items-*": {
+                  "icon": "↕",
+                  "color": "#7dd3fc",
+                  "lightColor": "#0369a1"
+                },
+                "self-*": {
+                  "icon": "🎯",
+                  "color": "#38bdf8",
+                  "lightColor": "#0e7490"
+                },
+                "content-*": {
+                  "icon": "📦",
+                  "color": "#0ea5e9",
+                  "lightColor": "#0369a1"
+                },
+                "order-*": {
+                  "icon": "#",
+                  "color": "#0284c7",
+                  "lightColor": "#0c4a6e"
+                },
+                "z-*": {
+                  "icon": "≣",
+                  "color": "#cbd5e1",
+                  "lightColor": "#334155"
+                },
+                "absolute": {
+                  "icon": "📍",
+                  "color": "#94a3b8",
+                  "lightColor": "#475569"
+                },
+                "relative": {
+                  "icon": "⊡",
+                  "color": "#94a3b8",
+                  "lightColor": "#475569"
+                },
+                "fixed": {
+                  "icon": "⚓",
+                  "color": "#94a3b8",
+                  "lightColor": "#475569"
+                },
+                "sticky": {
+                  "icon": "🍯",
+                  "color": "#94a3b8",
+                  "lightColor": "#475569"
+                },
+                "top-*": {
+                  "icon": "↑",
+                  "color": "#64748b",
+                  "lightColor": "#1e293b"
+                },
+                "right-*": {
+                  "icon": "→",
+                  "color": "#64748b",
+                  "lightColor": "#1e293b"
+                },
+                "bottom-*": {
+                  "icon": "↓",
+                  "color": "#64748b",
+                  "lightColor": "#1e293b"
+                },
+                "left-*": {
+                  "icon": "←",
+                  "color": "#64748b",
+                  "lightColor": "#1e293b"
+                },
+                "inset-*": {
+                  "icon": "回",
+                  "color": "#64748b",
+                  "lightColor": "#1e293b"
+                },
+                "shadow-*": {
+                  "icon": "❑",
+                  "color": "#a5b4fc",
+                  "lightColor": "#4338ca"
+                },
+                "opacity-*": {
+                  "icon": "◐",
+                  "color": "#818cf8",
+                  "lightColor": "#3730a3"
+                },
+                "blur-*": {
+                  "icon": "≈",
+                  "color": "#6366f1",
+                  "lightColor": "#312e81"
+                },
+                "cursor-*": {
+                  "icon": "↖",
+                  "color": "#d8b4fe",
+                  "lightColor": "#6b21a8"
+                },
+                "select-*": {
+                  "icon": "⌶",
+                  "color": "#c084fc",
+                  "lightColor": "#581c87"
+                },
+                "transition-*": {
+                  "icon": "⇄",
+                  "color": "#5eead4",
+                  "lightColor": "#0f766e"
+                },
+                "duration-*": {
+                  "icon": "⏱",
+                  "color": "#2dd4bf",
+                  "lightColor": "#0f766e"
+                },
+                "delay-*": {
+                  "icon": "⏯",
+                  "color": "#14b8a6",
+                  "lightColor": "#0f766e"
+                },
+                "ease-*": {
+                  "icon": "~",
+                  "color": "#0d9488",
+                  "lightColor": "#115e59"
+                },
+                "animate-*": {
+                  "icon": "▶",
+                  "color": "#0f766e",
+                  "lightColor": "#134e4a"
+                },
+                "scale-*": {
+                  "icon": "⤢",
+                  "color": "#f472b6",
+                  "lightColor": "#be185d"
+                },
+                "rotate-*": {
+                  "icon": "↻",
+                  "color": "#ec4899",
+                  "lightColor": "#9d174d"
+                },
+                "translate-*": {
+                  "icon": "✥",
+                  "color": "#db2777",
+                  "lightColor": "#831843"
+                },
+                "skew-*": {
+                  "icon": "▱",
+                  "color": "#be185d",
+                  "lightColor": "#831843"
+                },
+                "perspective-*": {
+                  "icon": "▣",
+                  "color": "#9d174d",
+                  "lightColor": "#831843"
+                }
+              }
+            }
+          },
+          "markdownDescription": "Custom themes or overrides for existing themes. Example:\n```json\n{\n  \"myTheme\": {\n    \"prefix\": {\n      \"hover\": { \"color\": \"#ff0000\", \"enabled\": true }\n    },\n    \"base\": {\n      \"bg-*\": { \"color\": \"#00ff00\", \"enabled\": true }\n    }\n  }\n}\n```"
+        },
+        "tailwindRainbow.languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "html",
+            "javascript",
+            "typescript",
+            "javascriptreact",
+            "typescriptreact",
+            "vue",
+            "svelte",
+            "astro",
+            "php",
+            "css",
+            "scss",
+            "sass",
+            "less",
+            "stylus",
+            "postcss",
+            "tailwindcss"
+          ],
+          "description": "Language identifiers the extension should be active for"
+        },
+        "tailwindRainbow.ignoredPrefixModifiers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "group",
+            "peer",
+            "has",
+            "in",
+            "not"
+          ],
+          "description": "Prefix modifiers that should be ignored"
+        },
+        "tailwindRainbow.classIdentifiers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "class",
+            "className",
+            "class:",
+            "className:",
+            "classlist",
+            "classes",
+            "css",
+            "style"
+          ],
+          "description": "HTML/JSX attributes and variable patterns that indicate class content. Supports exact strings and regex patterns (prefix with 'regex:')."
+        },
+        "tailwindRainbow.classFunctions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "cn",
+            "clsx",
+            "cva",
+            "classNames",
+            "classList",
+            "classnames",
+            "twMerge",
+            "tw",
+            "cls",
+            "cc",
+            "cx",
+            "classname",
+            "styled",
+            "css",
+            "theme",
+            "variants"
+          ],
+          "description": "Function names that typically contain class strings as arguments."
+        },
+        "tailwindRainbow.templatePatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "class",
+            "${",
+            "tw`",
+            "css`",
+            "styled"
+          ],
+          "description": "Patterns to detect in template literals that indicate class content."
+        },
+        "tailwindRainbow.contextPatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "variants",
+            "cva",
+            "class",
+            "css",
+            "style",
+            "@apply"
+          ],
+          "description": "Keywords to look for in extended context to identify class-related code."
+        }
+      }
+    }
+  }
+}
